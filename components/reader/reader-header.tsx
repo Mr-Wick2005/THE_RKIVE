@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Share2 } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Share2 } from 'lucide-react';
 
 interface ReaderHeaderProps {
   magazineTitle: string;
@@ -11,6 +11,8 @@ interface ReaderHeaderProps {
   currentPage: number;
   totalPages: number;
   onShare?: () => void;
+  onFeedback?: () => void;
+  onExit?: () => void;
 }
 
 export function ReaderHeader({
@@ -20,6 +22,8 @@ export function ReaderHeader({
   currentPage,
   totalPages,
   onShare,
+  onFeedback,
+  onExit,
 }: ReaderHeaderProps) {
   const progressPercent = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
 
@@ -29,14 +33,26 @@ export function ReaderHeader({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
         {/* Left: Exit & Identity */}
         <div className="flex items-center gap-3">
-          <Link
-            href={`/magazine/${magazineSlug}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#E8E2D8] bg-white text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-[#F8F6F1] hover:border-[#171717] transition-all shadow-2xs"
-            title="Exit Reader"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Exit Reader</span>
-          </Link>
+          {onExit ? (
+            <button
+              type="button"
+              onClick={onExit}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#E8E2D8] bg-white text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-[#F8F6F1] hover:border-[#171717] transition-all shadow-2xs"
+              title="Exit Reader"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Exit Reader</span>
+            </button>
+          ) : (
+            <Link
+              href={`/magazine/${magazineSlug}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-[#E8E2D8] bg-white text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-[#F8F6F1] hover:border-[#171717] transition-all shadow-2xs"
+              title="Exit Reader"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Exit Reader</span>
+            </Link>
+          )}
 
           <div className="border-l border-[#E8E2D8] pl-3 hidden md:block">
             <span className="text-[10px] font-mono uppercase tracking-widest text-[#77736C]">
@@ -57,12 +73,24 @@ export function ReaderHeader({
           )}
         </div>
 
-        {/* Right: Reading Progress & Share */}
-        <div className="flex items-center gap-3">
+        {/* Right: Reading Progress, Feedback & Share */}
+        <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono text-[#77736C]">
             <span className="text-[#171717] font-semibold">{progressPercent}%</span>
             <span>read</span>
           </div>
+
+          {onFeedback && (
+            <button
+              type="button"
+              onClick={onFeedback}
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm border border-[#E8E2D8] bg-white text-xs font-medium text-[#77736C] hover:text-[#171717] hover:bg-[#F0EBE1] transition-colors"
+              title="Share Feedback"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Feedback</span>
+            </button>
+          )}
 
           {onShare && (
             <button

@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { Shield, Menu, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Shield, Menu, X, LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HeaderConfig } from '@/types/cms';
+import { createReaderClient } from '@/lib/supabase/reader-client';
+import { clearOneTapDismissed } from '@/lib/auth/google-one-tap';
 
 interface HeaderProps {
   config?: HeaderConfig;
@@ -14,7 +16,50 @@ interface HeaderProps {
 
 export function Header({ config }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isReaderSignedIn, setIsReaderSignedIn] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    const supabase = createReaderClient();
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (isMounted) {
+        setIsReaderSignedIn(Boolean(session?.user));
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setIsReaderSignedIn(Boolean(session?.user));
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleReaderSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      const supabase = createReaderClient();
+      await supabase.auth.signOut();
+      clearOneTapDismissed();
+    } catch (err) {
+      console.error('[ReaderAuth] Sign-out error:', err);
+    } finally {
+      setIsSigningOut(false);
+      setMobileMenuOpen(false);
+      router.replace('/login');
+      router.refresh();
+    }
+  };
 
   const navLinks = config?.nav_links
     ? config.nav_links.filter((l) => l.is_visible !== false)
@@ -51,7 +96,7 @@ export function Header({ config }: HeaderProps) {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-9 text-base font-semibold tracking-wider uppercase text-[#1A1A1A]">
+        <nav className="hidden md:flex items-center gap-7 text-base font-semibold tracking-wider uppercase text-[#1A1A1A]">
           {navLinks.map((link) => {
             const isActive =
               pathname === link.href ||
@@ -87,6 +132,19 @@ export function Header({ config }: HeaderProps) {
                 <span>{ctaButton.label || 'Editorial Desk'}</span>
               </Link>
             </>
+          )}
+
+          {isReaderSignedIn && (
+            <button
+              type="button"
+              onClick={handleReaderSignOut}
+              disabled={isSigningOut}
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono uppercase tracking-wider text-[#55524D] hover:text-[#1A1A1A] border border-transparent hover:border-[#1A1A1A]/30 transition-colors disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{isSigningOut ? 'Signing out...' : 'Sign Out'}</span>
+            </button>
           )}
         </nav>
 
@@ -125,6 +183,17 @@ export function Header({ config }: HeaderProps) {
                   <span>{ctaButton.label || 'Editorial Desk Login'}</span>
                 </Link>
               </div>
+            )}
+            {isReaderSignedIn && (
+              <button
+                type="button"
+                onClick={handleReaderSignOut}
+                disabled={isSigningOut}
+                className="inline-flex items-center justify-center gap-2 w-full py-2 border border-[#1A1A1A]/25 text-[#2E2B26] hover:bg-black/5 text-sm font-mono uppercase tracking-wider disabled:opacity-50"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{isSigningOut ? 'Signing out...' : 'Sign Out'}</span>
+              </button>
             )}
           </nav>
         </div>

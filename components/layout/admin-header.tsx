@@ -71,7 +71,8 @@ export function AdminHeader({ profile, department }: AdminHeaderProps) {
     pathname.startsWith('/admin/studio') ||
     pathname.startsWith('/admin/landing-page') ||
     pathname.startsWith('/admin/departments') ||
-    pathname.startsWith('/admin/users');
+    pathname.startsWith('/admin/users') ||
+    pathname.startsWith('/admin/readers');
 
   const manageSubLinks = [
     {
@@ -97,6 +98,14 @@ export function AdminHeader({ profile, department }: AdminHeaderProps) {
       icon: Users,
       iconBg: 'bg-stone-100 text-stone-800 border-stone-200',
       active: pathname.startsWith('/admin/users'),
+    },
+    {
+      href: '/admin/readers',
+      label: 'Reader Management',
+      description: 'Readers, activity, feedback & opt-ins',
+      icon: Users,
+      iconBg: 'bg-emerald-50 text-emerald-800 border-emerald-200/60',
+      active: pathname.startsWith('/admin/readers'),
     },
   ];
 

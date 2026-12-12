@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { sanitizeRedirectPath } from '@/lib/auth/redirects';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -10,7 +11,8 @@ export async function POST(request: Request) {
   }
 
   const requestUrl = new URL(request.url);
-  return NextResponse.redirect(new URL('/admin/login', requestUrl.origin), {
+  const next = sanitizeRedirectPath(requestUrl.searchParams.get('next'), '/admin/login');
+  return NextResponse.redirect(new URL(next, requestUrl.origin), {
     status: 302,
   });
 }

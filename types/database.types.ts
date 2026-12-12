@@ -610,6 +610,135 @@ export interface Database {
         };
         Relationships: [];
       };
+      reader_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          magazine_id: string;
+          client_session_key: string;
+          started_at: string;
+          ended_at: string | null;
+          last_heartbeat_at: string;
+          pages_visited: number[];
+          last_page_reached: number;
+          total_pages: number;
+          duration_seconds: number;
+          is_completed: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          magazine_id: string;
+          client_session_key: string;
+          started_at?: string;
+          ended_at?: string | null;
+          last_heartbeat_at?: string;
+          pages_visited?: number[];
+          last_page_reached?: number;
+          total_pages?: number;
+          duration_seconds?: number;
+          is_completed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          magazine_id?: string;
+          client_session_key?: string;
+          started_at?: string;
+          ended_at?: string | null;
+          last_heartbeat_at?: string;
+          pages_visited?: number[];
+          last_page_reached?: number;
+          total_pages?: number;
+          duration_seconds?: number;
+          is_completed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      magazine_feedback: {
+        Row: {
+          id: string;
+          user_id: string;
+          magazine_id: string;
+          rating: number | null;
+          comment: string | null;
+          liked_notes: string | null;
+          suggestions: string | null;
+          reading_session_key: string | null;
+          submission_key: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          magazine_id: string;
+          rating?: number | null;
+          comment?: string | null;
+          liked_notes?: string | null;
+          suggestions?: string | null;
+          reading_session_key?: string | null;
+          submission_key: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          magazine_id?: string;
+          rating?: number | null;
+          comment?: string | null;
+          liked_notes?: string | null;
+          suggestions?: string | null;
+          reading_session_key?: string | null;
+          submission_key?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      email_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          email: string;
+          status: 'subscribed' | 'unsubscribed';
+          subscribed_at: string | null;
+          unsubscribed_at: string | null;
+          source: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          email: string;
+          status?: 'subscribed' | 'unsubscribed';
+          subscribed_at?: string | null;
+          unsubscribed_at?: string | null;
+          source?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          email?: string;
+          status?: 'subscribed' | 'unsubscribed';
+          subscribed_at?: string | null;
+          unsubscribed_at?: string | null;
+          source?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       payment_audit_logs: {
         Row: {
           id: string;

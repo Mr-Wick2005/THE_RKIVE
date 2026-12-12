@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { MagazineWithRelations, MagazinePage } from '@/types/magazine';
 import { ReaderHeader } from '@/components/reader/reader-header';
 import { ReaderToolbar } from '@/components/reader/reader-toolbar';
 import { FlipbookStage, FlipbookStageRef } from '@/components/reader/flipbook-stage';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getCoverUrl } from '@/lib/storage/urls';
+import { useReadingTracker } from '@/lib/reader/use-reading-tracker';
+import { ReaderFeedbackModal } from '@/components/reader/reader-feedback-modal';
+import { FeedbackInvitation } from '@/components/reader/feedback-invitation';
 
 interface DigitalMagazineReaderProps {
   magazine: MagazineWithRelations;
@@ -18,6 +21,7 @@ export function DigitalMagazineReader({
   magazine,
   initialPages,
 }: DigitalMagazineReaderProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
 
   // If initialPages is empty (e.g. preview fallback), build fallback items
@@ -55,6 +59,55 @@ export function DigitalMagazineReader({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
+  const [invitationReason, setInvitationReason] = useState<'last_page' | 'exit' | null>(null);
+  const hasShownInvitationRef = useRef<boolean>(false);
+  const hasSubmittedFeedbackRef = useRef<boolean>(false);
+
+  const readingSessionKey = useReadingTracker({
+    magazineId: magazine.id,
+    currentPage,
+    totalPages,
+  });
+
+  const invitationStorageKey = `the_archive_feedback_invited_${magazine.id}`;
+
+  const markInvitationShown = useCallback(() => {
+    hasShownInvitationRef.current = true;
+    try {
+      window.sessionStorage.setItem(invitationStorageKey, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [invitationStorageKey]);
+
+  const canShowInvitation = useCallback(() => {
+    if (hasShownInvitationRef.current || hasSubmittedFeedbackRef.current) return false;
+    try {
+      if (window.sessionStorage.getItem(invitationStorageKey) === '1') return false;
+    } catch {
+      // Ignore storage errors
+    }
+    return true;
+  }, [invitationStorageKey]);
+
+  // Show gentle feedback invitation once per reading session when reaching the last page
+  useEffect(() => {
+    if (totalPages > 1 && currentPage >= totalPages && isReaderReady && canShowInvitation()) {
+      markInvitationShown();
+      setInvitationReason('last_page');
+    }
+  }, [currentPage, totalPages, isReaderReady, canShowInvitation, markInvitationShown]);
+
+  // Intercept explicit Exit Reader click once per session if not yet invited
+  const handleExitReader = useCallback(() => {
+    if (canShowInvitation()) {
+      markInvitationShown();
+      setInvitationReason('exit');
+      return;
+    }
+    router.push(`/magazine/${magazine.slug}`);
+  }, [canShowInvitation, markInvitationShown, router, magazine.slug]);
 
   // Sync URL query when page changes without full page reload
   useEffect(() => {
@@ -241,6 +294,11 @@ export function DigitalMagazineReader({
         currentPage={currentPage}
         totalPages={totalPages}
         onShare={handleShare}
+        onFeedback={() => {
+          setInvitationReason(null);
+          setIsFeedbackOpen(true);
+        }}
+        onExit={handleExitReader}
       />
 
       {/* Main Reader Stage / Flipbook Stage */}
@@ -305,6 +363,29 @@ export function DigitalMagazineReader({
         onToggleThumbnails={() => {}}
         isSearchOpen={false}
         onToggleSearch={() => {}}
+      />
+
+      <FeedbackInvitation
+        isOpen={invitationReason !== null && !isFeedbackOpen}
+        reason={invitationReason}
+        onGiveFeedback={() => {
+          setInvitationReason(null);
+          setIsFeedbackOpen(true);
+        }}
+        onDismiss={() => setInvitationReason(null)}
+        onConfirmExit={() => router.push(`/magazine/${magazine.slug}`)}
+      />
+
+      <ReaderFeedbackModal
+        magazineId={magazine.id}
+        magazineTitle={magazine.title}
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        readingSessionKey={readingSessionKey}
+        onSubmitted={() => {
+          hasSubmittedFeedbackRef.current = true;
+          markInvitationShown();
+        }}
       />
     </div>
   );
